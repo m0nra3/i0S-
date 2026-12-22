@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#000000" />
+  <title>Focus Timer</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      min-height: -webkit-fill-available;
+      background-color: #000000;
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+      overscroll-behavior: none;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 100vh;
+      min-height: -webkit-fill-available;
+      padding-top: calc(env(safe-area-inset-top) + 20px);
+      padding-bottom: calc(env(safe-area-inset-bottom) + 24px);
+      padding-left: 20px;
+      padding-right: 20px;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #222222;
+      padding-bottom: 14px;
+    }
+
+    .brand {
+      font-size: 13px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #777777;
+      font-weight: 600;
+    }
+
+    .sessions-box {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      background-color: #111111;
+      border: 1px solid #222222;
+      padding: 6px 12px;
+    }
+
+    .sessions-label {
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #777777;
+    }
+
+    .sessions-count {
+      font-size: 16px;
+      font-weight: 600;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .presets {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 24px;
+    }
+
+    .preset-btn {
+      -webkit-appearance: none;
+      appearance: none;
+      min-height: 48px;
+      background-color: #111111;
+      color: #777777;
+      border: 1px solid #222222;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .preset-btn.active {
+      background-color: #ffffff;
+      color: #000000;
+      border-color: #ffffff;
+    }
+
+    .display-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 36px 0;
+    }
+
+    .mode-label {
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #777777;
+      margin-bottom: 14px;
+    }
+
+    .time-display {
+      font-size: 84px;
+      line-height: 1;
+      font-weight: 300;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 2px;
+      background-color: #222222;
+      margin-top: 28px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 100%;
+      background-color: #ffffff;
+      transition: width 0.25s linear;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .primary-btn {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      min-height: 58px;
+      background-color: #ffffff;
+      color: #000000;
+      border: 1px solid #ffffff;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .primary-btn.running {
+      background-color: #111111;
+      color: #ffffff;
+      border-color: #ffffff;
+    }
+
+    .secondary-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .secondary-btn {
+      -webkit-appearance: none;
+      appearance: none;
+      min-height: 48px;
+      background-color: #111111;
+      color: #ffffff;
+      border: 1px solid #222222;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .secondary-btn:active,
+    .preset-btn:active {
+      border-color: #777777;
+    }
+
+    .status-note {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 12px;
+      color: #777777;
+      min-height: 16px;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div>
+      <header class="header">
+        <div class="brand">Focus / 01</div>
+        <div class="sessions-box" aria-label="Completed focus sessions today">
+          <span class="sessions-label">Today</span>
+          <span class="sessions-count" id="sessionCount">0</span>
+        </div>
+      </header>
+
+      <section class="presets" aria-label="Timer presets">
+        <button type="button" class="preset-btn active" data-minutes="25" data-mode="Focus">25m</button>
+        <button type="button" class="preset-btn" data-minutes="5" data-mode="Short Break">5m</button>
+        <button type="button" class="preset-btn" data-minutes="15" data-mode="Long Break">15m</button>
+      </section>
+    </div>
+
+    <section class="display-wrap">
+      <div class="mode-label" id="modeLabel">Focus</div>
+      <div class="time-display" id="timeDisplay">25:00</div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </section>
+
+    <section class="controls">
+      <button type="button" class="primary-btn" id="toggleBtn">Start</button>
+      <div class="secondary-row">
+        <button type="button" class="secondary-btn" id="resetBtn">Reset</button>
+        <button type="button" class="secondary-btn" id="clearCountBtn">Clear Count</button>
+      </div>
+      <div class="status-note" id="statusNote"></div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const STORAGE_PREFIX = "mono_pomodoro_v1_";
+      const presetButtons = Array.from(document.querySelectorAll(".preset-btn"));
+      const modeLabel = document.getElementById("modeLabel");
+      const timeDisplay = document.getElementById("timeDisplay");
+      const progressFill = document.getElementById("progressFill");
+      const toggleBtn = document.getElementById("toggleBtn");
+      const resetBtn = document.getElementById("resetBtn");
+      const clearCountBtn = document.getElementById("clearCountBtn");
+      const sessionCountEl = document.getElementById("sessionCount");
+      const statusNote = document.getElementById("statusNote");
+
+      let presetMinutes = 25;
+      let modeName = "Focus";
+      let totalSeconds = presetMinutes * 60;
+      let remainingSeconds = totalSeconds;
+      let isRunning = false;
+      let endTimestamp = null;
+      let tickInterval = null;
+      let audioCtx = null;
+
+      function getTodayKey() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, "0");
+        const d = String(now.getDate()).padStart(2, "0");
+        return STORAGE_PREFIX + "sessions_" + y + "-" + m + "-" + d;
+      }
+
+      function readStorage(key) {
+        try {
+          return window.localStorage.getItem(key);
+        } catch (err) {
+          return null;
+        }
+      }
+
+      function writeStorage(key, value) {
+        try {
+          window.localStorage.setItem(key, value);
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      function getSessionsToday() {
+        const raw = readStorage(getTodayKey());
+        const parsed = parseInt(raw, 10);
+        return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+      }
+
+      function setSessionsToday(count) {
+        const safeCount = Math.max(0, count);
+        sessionCountEl.textContent = String(safeCount);
+        writeStorage(getTodayKey(), String(safeCount));
+      }
+
+      function playChime() {
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          if (!audioCtx) {
+            audioCtx = new AudioContextClass();
+          }
+          if (audioCtx.state === "suspended") {
+            audioCtx.resume();
+          }
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = 660;
+          gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.45);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.45);
+        } catch (err) {
+          // Silent fallback if audio is blocked on iOS
+        }
+      }
+
+      function formatTime(sec) {
+        const clamped = Math.max(0, Math.ceil(sec));
+        const mins = Math.floor(clamped / 60);
+        const rem = clamped % 60;
+        return String(mins).padStart(2, "0") + ":" + String(rem).padStart(2, "0");
+      }
+
+      function render() {
+        const formatted = formatTime(remainingSeconds);
+        timeDisplay.textContent = formatted;
+        modeLabel.textContent = modeName;
+        document.title = (isRunning ? formatted + " · " : "") + "Focus Timer";
+
+        const pct = totalSeconds > 0 ? (remainingSeconds / totalSeconds) * 100 : 0;
+        progressFill.style.width = Math.max(0, Math.min(100, pct)) + "%";
+
+        if (isRunning) {
+          toggleBtn.textContent = "Pause";
+          toggleBtn.classList.add("running");
+        } else {
+          toggleBtn.textContent = "Start";
+          toggleBtn.classList.remove("running");
+        }
+      }
+
+      function stopTimer() {
+        isRunning = false;
+        endTimestamp = null;
+        if (tickInterval !== null) {
+          clearInterval(tickInterval);
+          tickInterval = null;
+        }
+      }
+
+      function completeSession() {
+        stopTimer();
+        remainingSeconds = 0;
+        playChime();
+
+        if (modeName === "Focus") {
+          const nextCount = getSessionsToday() + 1;
+          setSessionsToday(nextCount);
+          statusNote.textContent = "Focus block complete. Logged to today.";
+        } else {
+          statusNote.textContent = modeName + " complete.";
+        }
+        render();
+      }
+
+      function tick() {
+        if (!isRunning || endTimestamp === null) return;
+        const left = (endTimestamp - Date.now()) / 1000;
+        if (left <= 0) {
+          completeSession();
+        } else {
+          remainingSeconds = left;
+          render();
+        }
+      }
+
+      function startTimer() {
+        if (remainingSeconds <= 0) {
+          remainingSeconds = totalSeconds;
+        }
+        isRunning = true;
+        endTimestamp = Date.now() + remainingSeconds * 1000;
+        statusNote.textContent = "";
+        if (tickInterval !== null) {
+          clearInterval(tickInterval);
+        }
+        tickInterval = setInterval(tick, 250);
+        render();
+      }
+
+      function selectPreset(minutes, mode) {
+        stopTimer();
+        presetMinutes = minutes;
+        modeName = mode;
+        totalSeconds = minutes * 60;
+        remainingSeconds = totalSeconds;
+        statusNote.textContent = "";
+
+        presetButtons.forEach((btn) => {
+          const active = Number(btn.dataset.minutes) === minutes;
+          btn.classList.toggle("active", active);
+        });
+        render();
+      }
+
+      presetButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const mins = parseInt(btn.dataset.minutes, 10);
+          const mode = btn.dataset.mode || "Focus";
+          selectPreset(mins, mode);
+        });
+      });
+
+      toggleBtn.addEventListener("click", () => {
+        if (isRunning) {
+          stopTimer();
+          statusNote.textContent = "Paused.";
+          render();
+        } else {
+          startTimer();
+        }
+      });
+
+      resetBtn.addEventListener("click", () => {
+        stopTimer();
+        remainingSeconds = totalSeconds;
+        statusNote.textContent = "Reset.";
+        render();
+      });
+
+      clearCountBtn.addEventListener("click", () => {
+        setSessionsToday(0);
+        statusNote.textContent = "Today's count cleared.";
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && isRunning) {
+          tick();
+        }
+      });
+
+      sessionCountEl.textContent = String(getSessionsToday());
+      render();
+    })();
+  </script>
+</body>
+</html>
